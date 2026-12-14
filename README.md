@@ -285,7 +285,10 @@ Project documentation is maintained in the `docs/` directory.
 - `source_inventory.md`: Source data inventory.
 - `decision_log.md`: Architectural and implementation decisions.
 - `validation_log.md`: Testing and validation records.
+- `deployment/docker_setup.md`: Docker image build, container execution, credential management, security controls, and validation.
 - `review/`: Project review preparation materials.
+
+The root-level `Dockerfile` and `compose.yaml` define the containerized application runtime and local orchestration.
 
 ## 13. Security and Credential Management
 

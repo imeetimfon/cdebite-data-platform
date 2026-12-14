@@ -1,0 +1,31 @@
+services:
+  cdebite:
+    image: cdebite-data-platform:0.1.0
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_UID: "${LOCAL_UID:-501}"
+
+    container_name: cdebite-data-platform
+
+    env_file:
+      - .env
+
+    environment:
+      PROJECT_ENV: dev
+      AWS_REGION: "${AWS_REGION:-eu-central-1}"
+      AWS_SOURCE_PROFILE: "${AWS_SOURCE_PROFILE:-cde-source}"
+      AWS_DESTINATION_PROFILE: "${AWS_DESTINATION_PROFILE:-cdebite-dev}"
+      AWS_SDK_LOAD_CONFIG: "1"
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/google-service-account.json
+      ALLOW_SOURCE_DATA_TRANSFER: "false"
+
+    volumes:
+      - "${HOME}/.aws:/home/app/.aws:ro"
+      - "${HOME}/.config/cdebite/secrets/google-service-account.json:/run/secrets/google-service-account.json:ro"
+
+    command: ["--check"]
+
+    init: true
