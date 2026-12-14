@@ -1,0 +1,17 @@
+# AWS integration
+boto3==1.44.22
+
+# PostgreSQL connectivity
+psycopg[binary]==3.3.10
+
+# Parquet processing
+pyarrow==26.0.1
+
+# Google Sheets integration
+google-api-python-client==2.203.0
+google-auth==2.63.3
+google-auth-httplib2==0.4.4
+
+# Configuration management
+PyYAML==6.0.4
+python-dotenv==1.2.4

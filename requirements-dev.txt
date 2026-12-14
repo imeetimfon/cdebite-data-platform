@@ -1,0 +1,8 @@
+# Include runtime dependencies
+-r requirements.txt
+
+# Automated testing
+pytest==9.2.0
+
+# Code linting and formatting
+ruff==0.17.7

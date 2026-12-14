@@ -1,0 +1,104 @@
+project:
+  name: cdebite-data-platform
+  environment: dev
+  timezone: UTC
+
+aws:
+  region: eu-central-1
+  source_profile: cde-source
+  destination_profile: cdebite-dev
+
+destination:
+  bucket: cdebite-datalake-454199085321
+  raw_prefix: raw
+  manifest_prefix: metadata/manifests
+  watermark_prefix: metadata/watermarks
+  file_format: parquet
+  compression: snappy
+  encryption: AES256
+
+sources:
+  postgres:
+    enabled: true
+    credentials_parameter: /production/supabase/database/credentials
+    schema: cde_capstone_project
+    port: 5432
+    batch_size: 5000
+
+    tables:
+      users:
+        primary_key: user_id
+        extraction_mode: incremental
+        watermark_column: updated_at
+
+      restaurants:
+        primary_key: restaurant_id
+        extraction_mode: incremental
+        watermark_column: updated_at
+
+      orders:
+        primary_key: order_id
+        extraction_mode: incremental
+        watermark_column: updated_at
+
+      order_items:
+        primary_key: order_item_id
+        extraction_mode: snapshot
+
+      payments:
+        primary_key: payment_id
+        extraction_mode: incremental
+        watermark_column: updated_at
+
+      couriers:
+        primary_key: courier_id
+        extraction_mode: snapshot
+
+  s3:
+    enabled: true
+    bucket: cde-capstone-project
+
+    datasets:
+      app_events:
+        prefix: cdebite/app_events/
+        primary_key: event_id
+        extraction_mode: incremental
+
+      driver_gps_pings:
+        prefix: cdebite/driver_gps_pings/
+        primary_key: ping_id
+        extraction_mode: incremental
+
+  google_sheets:
+    enabled: true
+    credentials_env: GOOGLE_APPLICATION_CREDENTIALS
+
+    datasets:
+      support_refunds_disputes:
+        spreadsheet_id_env: SHEET_SUPPORT_REFUNDS_ID
+        worksheet: Sheet1
+        primary_key: ticket_id
+        extraction_mode: snapshot
+
+      restaurant_commission_contracts:
+        spreadsheet_id_env: SHEET_RESTAURANT_CONTRACTS_ID
+        worksheet: Sheet1
+        primary_key: contract_id
+        extraction_mode: snapshot
+
+      marketing_campaigns_promos:
+        spreadsheet_id_env: SHEET_MARKETING_CAMPAIGNS_ID
+        worksheet: Sheet1
+        primary_key: campaign_promo_id
+        extraction_mode: snapshot
+
+      courier_shifts_incentives:
+        spreadsheet_id_env: SHEET_COURIER_SHIFTS_ID
+        worksheet: Sheet1
+        primary_key: shift_id
+        extraction_mode: snapshot
+
+ingestion:
+  max_retries: 3
+  retry_delay_seconds: 5
+  log_level: INFO
