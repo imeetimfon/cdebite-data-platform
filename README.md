@@ -196,7 +196,71 @@ Execute a table ingestion only when explicitly authorized and the transfer safeg
 python scripts/run_postgres_ingestion.py --table orders
 ```
 
-## 8. Data Transfer Safety
+
+## 8. Google Sheets Ingestion
+
+The Google Sheets ingestion implementation supports four configured datasets:
+
+| Dataset | Primary key | Extraction mode |
+|---|---|---|
+| support_refunds_disputes | ticket_id | Snapshot |
+| restaurant_commission_contracts | contract_id | Snapshot |
+| marketing_campaigns_promos | campaign_promo_id | Snapshot |
+| courier_shifts_incentives | shift_id | Snapshot |
+
+### Authentication and configuration
+
+Google Sheets access uses a Google service account with the
+`spreadsheets.readonly` OAuth scope.
+
+Store the service-account JSON file outside the repository. Configure these
+environment variables in `.env`:
+
+- `GOOGLE_APPLICATION_CREDENTIALS`
+- `SHEET_SUPPORT_REFUNDS_ID`
+- `SHEET_RESTAURANT_CONTRACTS_ID`
+- `SHEET_MARKETING_CAMPAIGNS_ID`
+- `SHEET_COURIER_SHIFTS_ID`
+
+The configured worksheet is currently `Sheet1`. Dataset names, worksheet
+names, primary keys, and extraction modes are maintained in
+`config/pipeline.yaml`.
+
+### CLI operations
+
+- `python scripts/run_google_sheets_ingestion.py --help`
+- `python scripts/run_google_sheets_ingestion.py --list-datasets`
+- `python scripts/run_google_sheets_ingestion.py --check`
+
+These inspection operations do not extract worksheet data or upload records
+to S3.
+
+Execute one dataset, only after explicit source-transfer authorization:
+
+`python scripts/run_google_sheets_ingestion.py --dataset support_refunds_disputes`
+
+Execute all configured datasets, only after explicit authorization:
+
+`python scripts/run_google_sheets_ingestion.py --all`
+
+### Extraction and storage behaviour
+
+- All four datasets use snapshot extraction.
+- The API response is converted into Apache Arrow tables.
+- Rows are processed in local batches, defaulting to 5,000 records.
+- Blank rows are skipped.
+- Headers and primary keys are validated.
+- Ingestion metadata is added before Parquet serialization.
+- Parquet files and ingestion manifests are written to the configured S3 destination.
+- Snapshot ingestion does not use incremental watermarks.
+
+**Memory consideration:** The current implementation retrieves the complete
+worksheet response before dividing rows into local Arrow batches. Local
+batching controls downstream processing size but does not limit the memory
+required for the initial API response. Very large worksheets may require
+future range-based extraction.
+
+## 9. Data Transfer Safety
 
 The project includes an explicit safeguard against accidental source-data transfer.
 
@@ -210,7 +274,7 @@ This setting must remain disabled unless actual source-data transfer has been ex
 
 Synthetic integration tests are used to validate ingestion and storage behaviour without transferring actual source records.
 
-## 9. Testing and Code Quality
+## 10. Testing and Code Quality
 
 Run unit tests:
 
@@ -236,7 +300,7 @@ Compile Python files:
 python -m compileall -q src scripts tests
 ```
 
-## 10. Infrastructure
+## 11. Infrastructure
 
 Terraform configurations are maintained under:
 
@@ -251,7 +315,7 @@ The infrastructure code covers AWS data lake resources and Snowflake-related int
 
 Terraform plans should be reviewed before applying infrastructure changes.
 
-## 11. Current Implementation Status
+## 12. Current Implementation Status
 
 The following components have been implemented and validated:
 
@@ -263,22 +327,31 @@ The following components have been implemented and validated:
 - PostgreSQL connectivity and extraction.
 - PostgreSQL schema discovery and Arrow mapping.
 - Batch extraction.
-- PostgreSQL ingestion pipeline.
-- CLI execution interface.
+- PostgreSQL ingestion pipeline and CLI.
+- Google Sheets extraction, validation, and Arrow batching.
+- Google Sheets snapshot ingestion pipeline and CLI.
+- S3 Parquet persistence and manifest generation for both sources.
 - Synthetic AWS integration testing.
 
 Latest recorded validation:
 
 | Validation | Result |
 |---|---|
-| Unit tests | 126 passed |
-| Synthetic integration tests | 1 passed |
+| Full project test suite | 175 passed, 1 skipped |
+| Live AWS integration test | Skipped, disabled by design |
 | Ruff | All checks passed |
-| Actual source records transferred during synthetic validation | 0 |
+| Python compilation | Passed |
+| Docker Compose configuration | Valid |
+| Git whitespace check | Passed |
+| Actual source records transferred during validation | 0 |
+
+The test suite includes unit tests for PostgreSQL and Google Sheets ingestion, pipeline behaviour, CLI operations, configuration, storage, and data validation.
+
+No live source extraction or production S3 data transfer was performed during this validation.
 
 Additional implementation, integration, infrastructure, documentation, and review activities remain part of the capstone delivery.
 
-## 12. Documentation
+## 13. Documentation
 
 Project documentation is maintained in the `docs/` directory.
 
@@ -290,7 +363,7 @@ Project documentation is maintained in the `docs/` directory.
 
 The root-level `Dockerfile` and `compose.yaml` define the containerized application runtime and local orchestration.
 
-## 13. Security and Credential Management
+## 14. Security and Credential Management
 
 - AWS credentials are managed through AWS profiles.
 - PostgreSQL credentials are retrieved from AWS Systems Manager Parameter Store.
@@ -299,7 +372,7 @@ The root-level `Dockerfile` and `compose.yaml` define the containerized applicat
 - Source database connections use SSL and read-only transaction settings.
 - Synthetic data is used for integration validation.
 
-## 14. Project Status
+## 15. Project Status
 
 This repository represents the working implementation of the CDEBite Unified Data Platform capstone. Components are being developed and validated incrementally, with testing and documentation maintained alongside implementation.
 
