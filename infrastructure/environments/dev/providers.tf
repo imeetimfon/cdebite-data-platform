@@ -38,6 +38,10 @@ provider "snowflake" {
   user              = "CDEBITE_TERRAFORM_SVC"
   role              = "CDEBITE_TERRAFORM_ROLE"
   authenticator     = "SNOWFLAKE_JWT"
+
+  private_key = file(pathexpand(
+    "~/.snowflake/keys/cdebite_terraform_key.pem"
+  ))
 }
 
 # Retrieve Current AWS Account Identity
