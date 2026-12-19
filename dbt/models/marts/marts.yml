@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: mart_daily_app_engagement
+    description: >
+      Daily application engagement metrics grouped by city,
+      device platform, and event category.
+    columns:
+      - name: event_date
+        tests:
+          - not_null
+      - name: event_category
+        tests:
+          - not_null
+      - name: total_events
+        tests:
+          - not_null
+
+  - name: mart_daily_courier_activity
+    description: >
+      Daily courier GPS activity, speed, battery,
+      order association, and coordinate quality metrics.
+    columns:
+      - name: ping_date
+        tests:
+          - not_null
+      - name: courier_id
+        tests:
+          - not_null
+      - name: total_gps_pings
+        tests:
+          - not_null
+      - name: valid_coordinate_percentage
+        tests:
+          - not_null

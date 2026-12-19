@@ -1,0 +1,46 @@
+services:
+  airflow:
+    image: cdebite-airflow:0.1.0
+
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+
+    container_name: cdebite-airflow
+
+    env_file:
+      - .env
+
+    environment:
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
+
+      PROJECT_ENV: dev
+      PYTHONPATH: /opt/airflow/project/src
+
+      AWS_REGION: "${AWS_REGION:-eu-central-1}"
+      AWS_SOURCE_PROFILE: "${AWS_SOURCE_PROFILE:-cde-source}"
+      AWS_DESTINATION_PROFILE: "${AWS_DESTINATION_PROFILE:-cdebite-dev}"
+      AWS_SDK_LOAD_CONFIG: "1"
+
+      SNOWFLAKE_PRIVATE_KEY_PATH: /run/secrets/cdebite_terraform_key.pem
+
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - ./config:/opt/airflow/project/config:ro
+      - ./scripts:/opt/airflow/project/scripts:ro
+      - ./src:/opt/airflow/project/src:ro
+      - ./dbt:/opt/airflow/project/dbt:ro
+
+      - "${HOME}/.aws:/home/airflow/.aws:ro"
+      - "${HOME}/.dbt/profiles.yml:/home/airflow/.dbt/profiles.yml:ro"
+      - "${HOME}/.snowflake/keys/cdebite_terraform_key.pem:/run/secrets/cdebite_terraform_key.pem:ro"
+
+    ports:
+      - "8080:8080"
+
+    command: standalone
+
+    init: true

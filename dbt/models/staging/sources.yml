@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: raw
+    database: CDEBITE_DB
+    schema: RAW
+    tables:
+      - name: app_events
+      - name: driver_gps_pings

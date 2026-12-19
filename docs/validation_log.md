@@ -265,3 +265,45 @@ The infrastructure is ready for ingestion pipeline development.
 - Confirm source data governance requirements.
 - Implement pipeline-wide idempotency.
 - Validate ingestion using authorized business datasets.
+
+
+## 19 December 2026: S3, Snowflake and dbt execution
+
+### S3 ingestion
+
+- APP_EVENTS: 31 Parquet files, 77,490 records.
+- DRIVER_GPS_PINGS: 31 Parquet files, 80,073 records.
+- Total: 62 files and 157,563 records.
+- Both datasets successfully transferred to the destination S3 data lake.
+
+### Snowflake loading
+
+- APP_EVENTS: 77,490 rows loaded.
+- DRIVER_GPS_PINGS: 80,073 rows loaded.
+- Total RAW records verified: 157,563.
+- All 62 files were loaded without reported file errors.
+
+### dbt execution
+
+- Six models built successfully across staging, intermediate and marts.
+- 27 dbt tests passed.
+- Staging APP_EVENTS: 77,490 rows.
+- Staging DRIVER_GPS_PINGS: 79,241 rows.
+- 832 duplicate GPS ping IDs removed in staging.
+
+### Project validation
+
+- Python test suite: 214 passed, 1 skipped.
+- Ruff: passed.
+- Python compilation: passed.
+- dbt debug and parse: passed.
+- Terraform plan: no changes.
+- Docker Compose configuration: valid.
+- Airflow DAG syntax: passed.
+- GitHub Actions YAML validation: passed.
+
+### Outstanding
+
+PostgreSQL and Google Sheets live ingestion, Airflow image build and
+execution, Docker registry publication and remote GitHub Actions execution
+remain pending. No claim of successful execution is made for these items.

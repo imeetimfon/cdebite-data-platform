@@ -1,0 +1,64 @@
+version: 2
+
+models:
+  - name: int_app_events_enriched
+    description: >
+      Enriched application events with date, hour, event category,
+      and session-level event counts.
+    columns:
+      - name: event_id
+        tests:
+          - not_null
+          - unique
+      - name: event_date
+        tests:
+          - not_null
+      - name: event_category
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - order
+                  - payment
+                  - restaurant
+                  - courier
+                  - promotion
+                  - authentication
+                  - other
+
+  - name: int_driver_gps_pings_enriched
+    description: >
+      Enriched deduplicated courier GPS pings with coordinate validity,
+      speed bands, and GPS accuracy classifications.
+    columns:
+      - name: ping_id
+        tests:
+          - not_null
+          - unique
+      - name: ping_date
+        tests:
+          - not_null
+      - name: is_valid_coordinate
+        tests:
+          - not_null
+      - name: speed_band
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - low
+                  - moderate
+                  - high
+                  - unknown
+      - name: accuracy_band
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - low
+                  - medium
+                  - high
+                  - unknown

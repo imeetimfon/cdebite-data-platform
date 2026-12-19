@@ -1,49 +1,70 @@
 # CDEBite Unified Data Platform
 
-## 1. Project Overview
+A cloud-based data engineering platform for consolidating operational data, storing raw datasets in Amazon S3, loading analytical data into Snowflake, and transforming it with dbt.
 
-The CDEBite Unified Data Platform is a cloud-based data engineering platform developed as part of the Data Engineering Capstone Project.
+**Project:** Data Engineering Capstone
+**Business scenario:** CDEBite, Lisbon food delivery platform
+**Python:** 3.12
+**AWS Region:** eu-central-1
 
-The platform is designed to consolidate data from multiple operational sources into a centralized data lake, support scalable data processing, and provide reliable, governed datasets for analytics and business intelligence.
+## 1. Architecture
 
-The project focuses on building a modular, secure, and extensible data architecture using AWS, Python, PostgreSQL, Snowflake, and infrastructure as code.
+The platform is designed around a layered data architecture:
 
-## 2. Project Objectives
+1. Source systems: PostgreSQL, Amazon S3 and Google Sheets.
+2. Ingestion: Python extraction pipelines.
+3. Data lake: Amazon S3, with raw Parquet files and ingestion metadata.
+4. Warehouse: Snowflake.
+5. Transformation: dbt staging, intermediate and marts models.
+6. Orchestration: Apache Airflow.
+7. Infrastructure: Terraform.
+8. Quality and delivery: Pytest, Ruff and GitHub Actions.
 
-- Integrate data from PostgreSQL and Google Sheets.
-- Build a centralized data lake on Amazon S3.
-- Store structured datasets in Parquet format.
-- Implement incremental ingestion and snapshot-based extraction.
-- Maintain ingestion manifests and watermarks.
-- Provision cloud infrastructure using Terraform.
-- Integrate Snowflake for downstream data loading and analytics.
-- Implement automated testing, validation, and operational safeguards.
+See [Architecture Documentation](docs/architecture.md).
 
-## 3. Technology Stack
+## 2. Technology Stack
 
-| Area | Technology |
+| Component | Technology |
 |---|---|
-| Programming language | Python 3.12 |
-| Cloud infrastructure | AWS |
+| Language | Python 3.12 |
+| Cloud | AWS |
 | Object storage | Amazon S3 |
 | Source database | PostgreSQL |
 | Data warehouse | Snowflake |
-| Data serialization | Apache Parquet |
-| Data processing | PyArrow |
+| File format | Apache Parquet |
+| Processing | PyArrow |
+| Transformation | dbt Core and dbt Snowflake |
+| Orchestration | Apache Airflow |
+| Containerization | Docker |
 | Infrastructure as Code | Terraform |
-| Configuration | YAML, environment variables |
 | Testing | Pytest |
 | Code quality | Ruff |
-| Google Sheets integration | Google Sheets API |
+| CI/CD | GitHub Actions |
+| Container registry target | GitHub Container Registry |
 
-## 4. Repository Structure
+## 3. Repository Structure
 
 ```text
 cdebite-data-platform/
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       └── cd-airflow.yml
 ├── config/
 │   └── pipeline.yaml
+├── dags/
+│   └── cdebite_s3_snowflake_pipeline.py
+├── dbt/
+│   ├── models/
+│   │   ├── staging/
+│   │   ├── intermediate/
+│   │   └── marts/
+│   ├── macros/
+│   └── tests/
 ├── docs/
+│   ├── architecture.md
 │   ├── decision_log.md
+│   ├── deployment/
 │   ├── review/
 │   ├── screenshots/
 │   ├── source_inventory.md
@@ -53,14 +74,10 @@ cdebite-data-platform/
 │   └── environments/
 │       └── dev/
 ├── scripts/
-│   ├── inspect_postgres_credentials.py
-│   ├── profile_google_sheets.py
-│   ├── profile_postgres.py
-│   ├── profile_s3.py
 │   ├── run_postgres_ingestion.py
-│   ├── test_google_sheets.py
-│   ├── test_postgres.py
-│   └── test_snowflake_storage.py
+│   ├── run_google_sheets_ingestion.py
+│   ├── run_s3_ingestion.py
+│   └── run_snowflake_loading.py
 ├── src/
 │   └── cdebite/
 │       ├── common/
@@ -69,311 +86,318 @@ cdebite-data-platform/
 ├── tests/
 │   ├── integration/
 │   └── unit/
-├── .dockerignore
-├── .env.example
-├── .gitignore
-├── pyproject.toml
+├── Dockerfile
+├── Dockerfile.airflow
+├── compose.yaml
+├── compose.airflow.yaml
 ├── requirements.txt
-└── requirements-dev.txt
+├── requirements-dev.txt
+├── requirements-airflow.txt
+└── pyproject.toml
 ```
 
-## 5. Environment Setup
+## 4. Data Sources
 
-### Prerequisites
-
-- Python 3.12
-- AWS CLI
-- Configured AWS profiles
-- Access to the authorized PostgreSQL source
-- Terraform
-- Git
-
-### Clone the repository
-
-```bash
-git clone <repository-url>
-cd cdebite-data-platform
-```
-
-### Create and activate a virtual environment
-
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-```
-
-### Install dependencies
-
-```bash
-python -m pip install --upgrade pip
-pip install -r requirements-dev.txt
-```
-
-### Configure environment variables
-
-```bash
-cp .env.example .env
-```
-
-Update `.env` with the appropriate local configuration. Never commit `.env` or credentials to Git.
-
-## 6. AWS Configuration
-
-The platform uses separate AWS profiles for source and destination environments.
-
-| Profile | Purpose |
-|---|---|
-| `cde-source` | Access to authorized source data resources |
-| `cdebite-dev` | Access to destination infrastructure and data lake |
-
-AWS region:
-
-```text
-eu-central-1
-```
-
-Destination S3 bucket:
-
-```text
-cdebite-datalake-454199085321
-```
-
-Verify AWS authentication:
-
-```bash
-aws sts get-caller-identity --profile cde-source
-aws sts get-caller-identity --profile cdebite-dev
-```
-
-## 7. PostgreSQL Ingestion
-
-The PostgreSQL ingestion implementation supports:
-
-- Source connectivity and schema discovery.
-- Arrow schema mapping.
-- Batch-based extraction.
-- Incremental ingestion using watermarks.
-- Snapshot-based extraction.
-- Parquet serialization.
-- S3 persistence.
-- Manifest generation and ingestion tracking.
-- Read-only source database access.
-
-Configured source tables:
-
-| Table | Extraction strategy |
-|---|---|
-| users | Incremental |
-| restaurants | Incremental |
-| orders | Incremental |
-| order_items | Snapshot |
-| payments | Incremental |
-| couriers | Snapshot |
-
-### CLI operations
-
-Display available options:
-
-```bash
-python scripts/run_postgres_ingestion.py --help
-```
-
-Check source connectivity:
-
-```bash
-python scripts/run_postgres_ingestion.py --check
-```
-
-List configured tables:
-
-```bash
-python scripts/run_postgres_ingestion.py --list-tables
-```
-
-Execute a table ingestion only when explicitly authorized and the transfer safeguards have been satisfied:
-
-```bash
-python scripts/run_postgres_ingestion.py --table orders
-```
-
-
-## 8. Google Sheets Ingestion
-
-The Google Sheets ingestion implementation supports four configured datasets:
-
-| Dataset | Primary key | Extraction mode |
+| Source | Datasets | Ingestion mode |
 |---|---|---|
-| support_refunds_disputes | ticket_id | Snapshot |
-| restaurant_commission_contracts | contract_id | Snapshot |
-| marketing_campaigns_promos | campaign_promo_id | Snapshot |
-| courier_shifts_incentives | shift_id | Snapshot |
+| PostgreSQL | users, restaurants, orders, order_items, payments, couriers | Incremental or snapshot |
+| Amazon S3 | app_events, driver_gps_pings | Incremental object ingestion |
+| Google Sheets | Four operational datasets | Snapshot |
 
-### Authentication and configuration
+Google Sheets datasets:
+- support_refunds_disputes
+- restaurant_commission_contracts
+- marketing_campaigns_promos
+- courier_shifts_incentives
 
-Google Sheets access uses a Google service account with the
-`spreadsheets.readonly` OAuth scope.
+The source ingestion pipelines are implemented, but live extraction of PostgreSQL and Google Sheets data has not been authorized or included in the completed Snowflake load.
 
-Store the service-account JSON file outside the repository. Configure these
-environment variables in `.env`:
+## 5. Data Lake
 
-- `GOOGLE_APPLICATION_CREDENTIALS`
-- `SHEET_SUPPORT_REFUNDS_ID`
-- `SHEET_RESTAURANT_CONTRACTS_ID`
-- `SHEET_MARKETING_CAMPAIGNS_ID`
-- `SHEET_COURIER_SHIFTS_ID`
+Raw datasets are stored in Amazon S3 using Parquet.
 
-The configured worksheet is currently `Sheet1`. Dataset names, worksheet
-names, primary keys, and extraction modes are maintained in
-`config/pipeline.yaml`.
+Destination conventions:
 
-### CLI operations
+```text
+raw/
+├── s3/
+│   ├── app_events/
+│   └── driver_gps_pings/
+├── postgres/
+└── google_sheets/
+```
 
-- `python scripts/run_google_sheets_ingestion.py --help`
-- `python scripts/run_google_sheets_ingestion.py --list-datasets`
-- `python scripts/run_google_sheets_ingestion.py --check`
+The ingestion framework supports:
+- Config-driven extraction.
+- Parquet serialization.
+- Incremental processing.
+- Batch processing.
+- Ingestion manifests.
+- Watermark management.
+- Source and destination separation.
+- Explicit transfer authorization.
 
-These inspection operations do not extract worksheet data or upload records
-to S3.
-
-Execute one dataset, only after explicit source-transfer authorization:
-
-`python scripts/run_google_sheets_ingestion.py --dataset support_refunds_disputes`
-
-Execute all configured datasets, only after explicit authorization:
-
-`python scripts/run_google_sheets_ingestion.py --all`
-
-### Extraction and storage behaviour
-
-- All four datasets use snapshot extraction.
-- The API response is converted into Apache Arrow tables.
-- Rows are processed in local batches, defaulting to 5,000 records.
-- Blank rows are skipped.
-- Headers and primary keys are validated.
-- Ingestion metadata is added before Parquet serialization.
-- Parquet files and ingestion manifests are written to the configured S3 destination.
-- Snapshot ingestion does not use incremental watermarks.
-
-**Memory consideration:** The current implementation retrieves the complete
-worksheet response before dividing rows into local Arrow batches. Local
-batching controls downstream processing size but does not limit the memory
-required for the initial API response. Very large worksheets may require
-future range-based extraction.
-
-## 9. Data Transfer Safety
-
-The project includes an explicit safeguard against accidental source-data transfer.
-
-The default setting is:
+Source-data transfers are disabled by default:
 
 ```dotenv
 ALLOW_SOURCE_DATA_TRANSFER=false
 ```
 
-This setting must remain disabled unless actual source-data transfer has been explicitly authorized and all applicable access and data-handling requirements have been satisfied.
+Do not enable source transfers without explicit authorization.
 
-Synthetic integration tests are used to validate ingestion and storage behaviour without transferring actual source records.
+## 6. Snowflake Warehouse
 
-## 10. Testing and Code Quality
+The Snowflake warehouse contains:
 
-Run unit tests:
+- Database: `CDEBITE_DB`
+- Warehouse: `CDEBITE_WH`
+- Schemas: `RAW`, `STAGING`, `INTERMEDIATE`, `MARTS`
+- External stage: `CDEBITE_DB.RAW.CDEBITE_S3_STAGE`
+- Parquet file format: `CDEBITE_DB.RAW.CDEBITE_PARQUET_FORMAT`
+
+The Snowflake loading implementation supports schema inference and Parquet loading through Snowflake stages.
+
+### Verified raw data
+
+| Dataset | Files loaded | Rows loaded |
+|---|---:|---:|
+| APP_EVENTS | 31 | 77,490 |
+| DRIVER_GPS_PINGS | 31 | 80,073 |
+| **Total** | **62** | **157,563** |
+
+## 7. dbt Transformation
+
+Six dbt models have been implemented and executed successfully.
+
+| Layer | Model |
+|---|---|
+| Staging | stg_app_events |
+| Staging | stg_driver_gps_pings |
+| Intermediate | int_app_events_enriched |
+| Intermediate | int_driver_gps_pings_enriched |
+| Marts | mart_daily_app_engagement |
+| Marts | mart_daily_courier_activity |
+
+### Data quality
+
+The dbt implementation includes:
+- Source and model tests.
+- Null and uniqueness checks.
+- Accepted-value checks.
+- GPS coordinate range validation.
+- Duplicate GPS ping handling.
+- Enrichment and analytical aggregations.
+
+GPS staging deduplicates records using ping identifiers and the latest received timestamp. Raw data is retained.
+
+**Latest dbt validation:** 27 tests passed.
+
+Some event classifications and GPS speed/accuracy bands use provisional analytical rules.
+
+## 8. Airflow Orchestration
+
+The Airflow DAG is:
+
+`cdebite_s3_snowflake_pipeline`
+
+It defines six tasks:
+
+1. Ingest app_events from S3.
+2. Ingest driver_gps_pings from S3.
+3. Load app_events into Snowflake.
+4. Load driver_gps_pings into Snowflake.
+5. Execute dbt models.
+6. Execute dbt tests.
+
+The DAG uses retries, dependency management and manual triggering.
+
+**Current status:** DAG authored and syntax-checked. Custom image build and end-to-end DAG execution remain outstanding.
+
+The DAG currently orchestrates only the two explicitly authorized S3 datasets.
+
+## 9. Infrastructure as Code
+
+Terraform manages the project's cloud infrastructure, including AWS data lake resources and Snowflake integration resources.
+
+Terraform state uses a remote S3 backend with encryption and state locking.
+
+Infrastructure changes must be reviewed using Terraform plans before applying.
+
+Never commit Terraform state, plans, credentials or private keys.
+
+## 10. Containerization
+
+The project includes:
+- `Dockerfile` for the existing ingestion application.
+- `Dockerfile.airflow` for the Airflow runtime.
+- `compose.yaml` for the existing application.
+- `compose.airflow.yaml` for Airflow.
+
+The Airflow image uses a separate Python virtual environment for dbt to isolate its dependencies from Airflow.
+
+The Airflow image build and registry publication are not yet verified.
+
+## 11. CI/CD
+
+GitHub Actions workflows:
+
+| Workflow | Responsibility |
+|---|---|
+| ci.yml | Ruff, Python compilation and pytest |
+| cd-airflow.yml | Build and publish the Airflow image to GHCR |
+
+The CI checks have passed locally. GitHub Actions execution and the CD publishing process remain pending.
+
+## 12. Installation and Configuration
+
+### Prerequisites
+
+- Python 3.12
+- AWS CLI
+- Terraform
+- Docker
+- Git
+- Snowflake access
+
+### Setup
 
 ```bash
-PYTHONPATH=src python -m pytest tests/unit/ -q
+git clone <repository-url>
+cd cdebite-data-platform
+
+python3.12 -m venv .venv
+source .venv/bin/activate
+
+python -m pip install --upgrade pip
+python -m pip install -r requirements-dev.txt
+
+cp .env.example .env
 ```
 
-Run synthetic AWS integration tests:
+Configure local environment variables and AWS profiles. Keep all credentials outside version control.
 
-```bash
-RUN_AWS_INTEGRATION_TESTS=true PYTHONPATH=src python -m pytest tests/integration/ -v -s
-```
-
-Run Ruff:
-
-```bash
-python -m ruff check .
-```
-
-Compile Python files:
-
-```bash
-python -m compileall -q src scripts tests
-```
-
-## 11. Infrastructure
-
-Terraform configurations are maintained under:
+Configure the dbt profile at:
 
 ```text
-infrastructure/
-├── bootstrap/
-└── environments/
-    └── dev/
+~/.dbt/profiles.yml
 ```
 
-The infrastructure code covers AWS data lake resources and Snowflake-related integration components.
+Use environment-variable references for credentials and private key paths.
 
-Terraform plans should be reviewed before applying infrastructure changes.
+### Useful commands
 
-## 12. Current Implementation Status
+```bash
+# S3 ingestion options
+python scripts/run_s3_ingestion.py --help
 
-The following components have been implemented and validated:
+# Snowflake loading options
+python scripts/run_snowflake_loading.py --help
 
-- Shared configuration and logging utilities.
-- Parquet serialization.
-- S3 storage utilities.
-- Manifest management.
-- Watermark management.
-- PostgreSQL connectivity and extraction.
-- PostgreSQL schema discovery and Arrow mapping.
-- Batch extraction.
-- PostgreSQL ingestion pipeline and CLI.
-- Google Sheets extraction, validation, and Arrow batching.
-- Google Sheets snapshot ingestion pipeline and CLI.
-- S3 Parquet persistence and manifest generation for both sources.
-- Synthetic AWS integration testing.
+# dbt validation
+dbt debug --project-dir dbt --profiles-dir "$HOME/.dbt"
 
-Latest recorded validation:
+# dbt execution
+dbt run --project-dir dbt --profiles-dir "$HOME/.dbt"
+
+# dbt tests
+dbt test --project-dir dbt --profiles-dir "$HOME/.dbt"
+
+# Python tests
+python -m pytest -q
+
+# Code quality
+python -m ruff check src scripts tests dags
+
+# Python compilation
+python -m compileall -q src scripts tests dags
+```
+
+## 13. Security Controls
+
+- Environment files are excluded from version control.
+- Private keys and credential files are excluded from Docker build contexts.
+- AWS profiles separate source and destination access.
+- PostgreSQL access is designed around read-only extraction.
+- Google Sheets uses read-only API access.
+- Source transfers require explicit authorization.
+- Terraform state and sensitive variables are excluded from Git.
+- No credentials should be embedded in Docker images or GitHub workflows.
+
+## 14. Validation Results
+
+### Verified results
 
 | Validation | Result |
 |---|---|
-| Full project test suite | 175 passed, 1 skipped |
-| Live AWS integration test | Skipped, disabled by design |
+| Python test suite | 214 passed, 1 skipped |
 | Ruff | All checks passed |
 | Python compilation | Passed |
+| Snowflake connection via dbt | Passed |
+| dbt parsing | Passed |
+| dbt models built | 6 |
+| dbt tests | 27 passed |
+| Snowflake RAW records | 157,563 |
+| S3 Parquet files loaded | 62 |
+| Terraform plan | No changes |
 | Docker Compose configuration | Valid |
-| Git whitespace check | Passed |
-| Actual source records transferred during validation | 0 |
+| Airflow DAG Python syntax | Passed |
+| GitHub Actions YAML validation | Passed |
 
-The test suite includes unit tests for PostgreSQL and Google Sheets ingestion, pipeline behaviour, CLI operations, configuration, storage, and data validation.
+### Verified Snowflake data
 
-No live source extraction or production S3 data transfer was performed during this validation.
+| Dataset | Files | RAW rows | Staging rows |
+|---|---:|---:|---:|
+| APP_EVENTS | 31 | 77,490 | 77,490 |
+| DRIVER_GPS_PINGS | 31 | 80,073 | 79,241 |
+| **Total** | **62** | **157,563** | **156,731** |
 
-Additional implementation, integration, infrastructure, documentation, and review activities remain part of the capstone delivery.
+The GPS staging model removes 832 duplicate ping IDs. The original records
+remain preserved in RAW.
 
-## 13. Documentation
+### dbt models built
 
-Project documentation is maintained in the `docs/` directory.
+- STAGING.STG_APP_EVENTS
+- STAGING.STG_DRIVER_GPS_PINGS
+- INTERMEDIATE.INT_APP_EVENTS_ENRICHED
+- INTERMEDIATE.INT_DRIVER_GPS_PINGS_ENRICHED
+- MARTS.MART_DAILY_APP_ENGAGEMENT
+- MARTS.MART_DAILY_COURIER_ACTIVITY
 
-- `source_inventory.md`: Source data inventory.
-- `decision_log.md`: Architectural and implementation decisions.
-- `validation_log.md`: Testing and validation records.
-- `deployment/docker_setup.md`: Docker image build, container execution, credential management, security controls, and validation.
-- `review/`: Project review preparation materials.
+All 27 dbt tests passed.
 
-The root-level `Dockerfile` and `compose.yaml` define the containerized application runtime and local orchestration.
+### Outstanding delivery items
 
-## 14. Security and Credential Management
+- PostgreSQL live ingestion and Snowflake loading.
+- Google Sheets live ingestion and Snowflake loading.
+- Successful Airflow Docker image build.
+- Airflow container startup and DAG execution.
+- Docker image publication to GitHub Container Registry.
+- Remote execution of GitHub Actions CI/CD workflows.
 
-- AWS credentials are managed through AWS profiles.
-- PostgreSQL credentials are retrieved from AWS Systems Manager Parameter Store.
-- Google service-account credentials are stored outside the repository.
-- Environment files and private keys are excluded from Git.
-- Source database connections use SSL and read-only transaction settings.
-- Synthetic data is used for integration validation.
+Only the two authorized S3 datasets have undergone live transfer and
+Snowflake loading. PostgreSQL and Google Sheets remain unverified as
+live ingestion sources.
 
 ## 15. Project Status
 
-This repository represents the working implementation of the CDEBite Unified Data Platform capstone. Components are being developed and validated incrementally, with testing and documentation maintained alongside implementation.
+The project has a successfully validated S3-to-Snowflake-to-dbt pipeline.
 
-**Data Engineering Capstone Project**
+Verified delivery includes:
+- 62 S3 Parquet files transferred and loaded.
+- 157,563 raw records in Snowflake.
+- Six successfully built dbt models.
+- 27 passing dbt tests.
+- 214 passing Python tests, with one skipped.
+- Terraform infrastructure configuration with a clean plan.
+- Airflow DAG, Docker configuration and GitHub Actions workflows authored.
+- Project architecture documentation and management presentation.
+
+The complete multi-source orchestration and deployment are not yet
+verified. PostgreSQL and Google Sheets live ingestion, Airflow execution,
+container publication and remote CI/CD execution remain outstanding.
+
+The management presentation is located at:
+
+`docs/CDEBite Capstone Project_Management Presentation.pptx`
+
+**CDEBite Data Engineering Capstone Project**
