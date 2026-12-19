@@ -68,7 +68,7 @@ with DAG(
         bash_command=(
             f"cd {PROJECT_DIR} && "
             "/home/airflow/dbt-venv/bin/dbt run --project-dir dbt "
-            "--profiles-dir /home/airflow/.dbt"
+            "--profiles-dir /home/airflow/.dbt --log-path /tmp/dbt-logs --target-path /tmp/dbt-target"
         ),
     )
 
@@ -77,7 +77,7 @@ with DAG(
         bash_command=(
             f"cd {PROJECT_DIR} && "
             "/home/airflow/dbt-venv/bin/dbt test --project-dir dbt "
-            "--profiles-dir /home/airflow/.dbt"
+            "--profiles-dir /home/airflow/.dbt --log-path /tmp/dbt-logs --target-path /tmp/dbt-target"
         ),
     )
 
