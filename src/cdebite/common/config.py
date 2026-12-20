@@ -28,6 +28,7 @@ def get_required_env(name: str) -> str:
 
 def load_config(
     config_path: str | Path | None = None,
+    validate_google_sheets: bool = True,
 ) -> dict[str, Any]:
     """Load and validate pipeline configuration."""
 
@@ -126,7 +127,7 @@ def load_config(
     # Resolve Google Sheets configuration
     google_config = config["sources"]["google_sheets"]
 
-    if google_config.get("enabled", False):
+    if validate_google_sheets and google_config.get("enabled", False):
         credentials_path = Path(
             get_required_env(
                 google_config["credentials_env"]

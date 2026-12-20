@@ -66,7 +66,7 @@ def test_check_displays_readiness_without_initializing_pipeline(
     monkeypatch.setattr(
         run_s3_ingestion,
         "load_config",
-        lambda: config,
+        lambda *args, **kwargs: config,
     )
 
     with patch.object(
@@ -94,7 +94,7 @@ def test_list_datasets_without_initializing_pipeline(
     monkeypatch.setattr(
         run_s3_ingestion,
         "load_config",
-        lambda: config,
+        lambda *args, **kwargs: config,
     )
 
     with patch.object(
@@ -127,7 +127,7 @@ def test_transfer_disabled_blocks_pipeline_initialization(
     monkeypatch.setattr(
         run_s3_ingestion,
         "load_config",
-        lambda: config,
+        lambda *args, **kwargs: config,
     )
 
     with patch.object(
@@ -150,7 +150,7 @@ def test_single_dataset_ingestion(
     monkeypatch.setattr(
         run_s3_ingestion,
         "load_config",
-        lambda: config,
+        lambda *args, **kwargs: config,
     )
 
     expected_result = {
@@ -194,7 +194,7 @@ def test_all_dataset_ingestion(
     monkeypatch.setattr(
         run_s3_ingestion,
         "load_config",
-        lambda: config,
+        lambda *args, **kwargs: config,
     )
 
     expected_results = [
@@ -237,7 +237,7 @@ def test_unconfigured_dataset_is_rejected(
     monkeypatch.setattr(
         run_s3_ingestion,
         "load_config",
-        lambda: config,
+        lambda *args, **kwargs: config,
     )
 
     with patch.object(
@@ -263,7 +263,7 @@ def test_disabled_source_is_rejected(
     monkeypatch.setattr(
         run_s3_ingestion,
         "load_config",
-        lambda: config,
+        lambda *args, **kwargs: config,
     )
 
     with patch.object(
@@ -286,7 +286,7 @@ def test_pipeline_error_returns_nonzero(
     monkeypatch.setattr(
         run_s3_ingestion,
         "load_config",
-        lambda: config,
+        lambda *args, **kwargs: config,
     )
 
     pipeline_instance = MagicMock()

@@ -58,7 +58,7 @@ def main() -> int:
     args = parse_arguments()
 
     try:
-        config = load_config()
+        config = load_config(validate_google_sheets=False)
 
         configure_logging(config["ingestion"]["log_level"])
 

@@ -211,7 +211,7 @@ It defines six tasks:
 
 The DAG uses retries, dependency management and manual triggering.
 
-**Current status:** DAG authored and syntax-checked. Custom image build and end-to-end DAG execution remain outstanding.
+**Current status:** Airflow image published to GHCR, container startup verified, and the six-task DAG successfully executed end to end on 19 December 2026. All six tasks completed successfully, including S3 ingestion, Snowflake loading, dbt execution and dbt tests.
 
 The DAG currently orchestrates only the two explicitly authorized S3 datasets.
 
@@ -235,7 +235,7 @@ The project includes:
 
 The Airflow image uses a separate Python virtual environment for dbt to isolate its dependencies from Airflow.
 
-The Airflow image build and registry publication are not yet verified.
+The Airflow image was successfully built and published to the private GitHub Container Registry (GHCR). Published tags: `airflow-latest` and `sha-4a30c53`.
 
 ## 11. CI/CD
 
@@ -246,7 +246,7 @@ GitHub Actions workflows:
 | ci.yml | Ruff, Python compilation and pytest |
 | cd-airflow.yml | Build and publish the Airflow image to GHCR |
 
-The CI checks have passed locally. GitHub Actions execution and the CD publishing process remain pending.
+GitHub Actions CI and CD both executed successfully. CI passed linting, compilation and unit tests. CD successfully built and published the Airflow image to GHCR.
 
 ## 12. Installation and Configuration
 
@@ -341,6 +341,8 @@ python -m compileall -q src scripts tests dags
 | Terraform plan | No changes |
 | Docker Compose configuration | Valid |
 | Airflow DAG Python syntax | Passed |
+| Airflow container startup | Passed |
+| Airflow DAG end-to-end run | Passed, 6/6 tasks |
 | GitHub Actions YAML validation | Passed |
 
 ### Verified Snowflake data
@@ -369,10 +371,6 @@ All 27 dbt tests passed.
 
 - PostgreSQL live ingestion and Snowflake loading.
 - Google Sheets live ingestion and Snowflake loading.
-- Successful Airflow Docker image build.
-- Airflow container startup and DAG execution.
-- Docker image publication to GitHub Container Registry.
-- Remote execution of GitHub Actions CI/CD workflows.
 
 Only the two authorized S3 datasets have undergone live transfer and
 Snowflake loading. PostgreSQL and Google Sheets remain unverified as
@@ -389,12 +387,10 @@ Verified delivery includes:
 - 27 passing dbt tests.
 - 214 passing Python tests, with one skipped.
 - Terraform infrastructure configuration with a clean plan.
-- Airflow DAG, Docker configuration and GitHub Actions workflows authored.
+- Airflow DAG and Docker configuration implemented; Airflow image published to GHCR; GitHub Actions CI/CD successfully executed.
 - Project architecture documentation and management presentation.
 
-The complete multi-source orchestration and deployment are not yet
-verified. PostgreSQL and Google Sheets live ingestion, Airflow execution,
-container publication and remote CI/CD execution remain outstanding.
+The S3-to-Snowflake-to-dbt pipeline, six-task Airflow runtime execution, GHCR publication and remote GitHub Actions CI/CD execution have been verified. PostgreSQL and Google Sheets live ingestion remain outstanding.
 
 The management presentation is located at:
 

@@ -307,3 +307,61 @@ The infrastructure is ready for ingestion pipeline development.
 PostgreSQL and Google Sheets live ingestion, Airflow image build and
 execution, Docker registry publication and remote GitHub Actions execution
 remain pending. No claim of successful execution is made for these items.
+
+## 19 December 2026: GitHub Actions and Airflow Image Publication
+
+### GitHub Actions CI
+- Workflow: CDEBite CI
+- Commit: a9ec8e8
+- Result: SUCCESS
+- Ruff, Python compilation and unit tests completed successfully.
+
+### GitHub Actions CD
+- Workflow: CDEBite Airflow CD
+- Commit: a9ec8e8
+- Result: SUCCESS
+- Airflow Docker image built successfully.
+- Image published to GitHub Container Registry.
+- Repository: ghcr.io/imeetimfon/cdebite-data-platform
+- Tags: airflow-latest, sha-a9ec8e8
+- Package visibility: Private.
+
+### Runtime Validation Pending at That Point (Superseded)
+- Pull published Airflow image.
+- Start Airflow container.
+- Verify DAG discovery.
+- Execute the six-task DAG manually.
+- Verify Snowflake loading and dbt execution through Airflow.
+
+## 19 December 2026: Successful Airflow End-to-End Execution
+
+### Runtime validation
+- DAG: cdebite_s3_snowflake_pipeline
+- Run ID: manual__2026-12-19T15:00:23+00:00
+- Overall DAG state: SUCCESS
+- Start: 2026-12-19 15:09:17 UTC
+- End: 2026-12-19 15:14:14 UTC
+- Duration: approximately 4 minutes 57 seconds.
+- Task instances: 6 successful, 0 failed.
+
+### Successful tasks
+1. ingest_app_events
+2. ingest_driver_gps_pings
+3. load_app_events_to_snowflake
+4. load_driver_gps_to_snowflake
+5. dbt_run
+6. dbt_test
+
+The run verified the deployed Airflow runtime orchestrating the
+authorized S3-to-Snowflake-to-dbt workflow.
+
+PostgreSQL and Google Sheets live ingestion remain outstanding and
+were not part of this execution.
+
+### Latest Airflow CD Image Publication
+- Corrective commit: 4a30c53
+- GitHub Actions CI: SUCCESS
+- GitHub Actions CD: SUCCESS
+- Published image: ghcr.io/imeetimfon/cdebite-data-platform
+- Tags: airflow-latest, sha-4a30c53
+- Image pulled and used for the successful Airflow runtime execution.
