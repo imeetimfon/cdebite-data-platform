@@ -7,3 +7,13 @@ sources:
     tables:
       - name: app_events
       - name: driver_gps_pings
+      - name: users
+      - name: restaurants
+      - name: orders
+      - name: order_items
+      - name: payments
+      - name: couriers
+      - name: support_refunds_disputes
+      - name: restaurant_commission_contracts
+      - name: marketing_campaigns_promos
+      - name: courier_shifts_incentives

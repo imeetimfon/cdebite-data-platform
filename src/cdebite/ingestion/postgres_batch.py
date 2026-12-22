@@ -272,10 +272,14 @@ class PostgresBatchExtractor:
 
                     yield table
 
-        except psycopg.Error:
+        except psycopg.Error as exc:
+            logger.exception(
+                "PostgreSQL extraction failed: table=%s",
+                table_name,
+            )
             raise ExtractionError(
-                f"PostgreSQL extraction failed: {table_name}"
-            ) from None
+                f"PostgreSQL extraction failed: {table_name}: {exc}"
+            ) from exc
 
         logger.info(
             "Extraction completed: "

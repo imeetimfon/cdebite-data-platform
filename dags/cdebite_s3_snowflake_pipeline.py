@@ -16,14 +16,16 @@ default_args = {
 
 with DAG(
     dag_id="cdebite_s3_snowflake_pipeline",
-    description="Ingest authorized S3 datasets, load Snowflake, run dbt models and tests",
+    description="Ingest PostgreSQL, Google Sheets and S3 data, load Snowflake, run dbt models and tests",
     default_args=default_args,
     start_date=pendulum.datetime(2026, 12, 18, tz="UTC"),
     schedule=None,
     catchup=False,
     max_active_runs=1,
-    tags=["cdebite", "s3", "snowflake", "dbt"],
+    tags=["cdebite", "postgres", "google-sheets", "s3", "snowflake", "dbt"],
 ) as dag:
+
+    # Source ingestion
 
     ingest_app_events = BashOperator(
         task_id="ingest_app_events",
@@ -45,6 +47,28 @@ with DAG(
         append_env=True,
     )
 
+    ingest_postgres = BashOperator(
+        task_id="ingest_postgres",
+        bash_command=(
+            f"cd {PROJECT_DIR} && "
+            "python scripts/run_postgres_ingestion.py --all"
+        ),
+        env={"ALLOW_SOURCE_DATA_TRANSFER": "true"},
+        append_env=True,
+    )
+
+    ingest_google_sheets = BashOperator(
+        task_id="ingest_google_sheets",
+        bash_command=(
+            f"cd {PROJECT_DIR} && "
+            "python scripts/run_google_sheets_ingestion.py --all"
+        ),
+        env={"ALLOW_SOURCE_DATA_TRANSFER": "true"},
+        append_env=True,
+    )
+
+    # Snowflake loading
+
     load_app_events = BashOperator(
         task_id="load_app_events_to_snowflake",
         bash_command=(
@@ -63,12 +87,34 @@ with DAG(
         ),
     )
 
+    load_postgres = BashOperator(
+        task_id="load_postgres_to_snowflake",
+        bash_command=(
+            f"cd {PROJECT_DIR} && "
+            "python scripts/run_snowflake_loading.py "
+            "--source postgres --all"
+        ),
+    )
+
+    load_google_sheets = BashOperator(
+        task_id="load_google_sheets_to_snowflake",
+        bash_command=(
+            f"cd {PROJECT_DIR} && "
+            "python scripts/run_snowflake_loading.py "
+            "--source google_sheets --all"
+        ),
+    )
+
+    # dbt transformations and tests
+
     dbt_run = BashOperator(
         task_id="dbt_run",
         bash_command=(
             f"cd {PROJECT_DIR} && "
             "/home/airflow/dbt-venv/bin/dbt run --project-dir dbt "
-            "--profiles-dir /home/airflow/.dbt --log-path /tmp/dbt-logs --target-path /tmp/dbt-target"
+            "--profiles-dir /home/airflow/.dbt "
+            "--log-path /tmp/dbt-logs "
+            "--target-path /tmp/dbt-target"
         ),
     )
 
@@ -77,11 +123,22 @@ with DAG(
         bash_command=(
             f"cd {PROJECT_DIR} && "
             "/home/airflow/dbt-venv/bin/dbt test --project-dir dbt "
-            "--profiles-dir /home/airflow/.dbt --log-path /tmp/dbt-logs --target-path /tmp/dbt-target"
+            "--profiles-dir /home/airflow/.dbt "
+            "--log-path /tmp/dbt-logs "
+            "--target-path /tmp/dbt-target"
         ),
     )
 
+    # Dependencies
+
     ingest_app_events >> load_app_events
     ingest_driver_gps >> load_driver_gps
+    ingest_postgres >> load_postgres
+    ingest_google_sheets >> load_google_sheets
 
-    [load_app_events, load_driver_gps] >> dbt_run >> dbt_test
+    [
+        load_app_events,
+        load_driver_gps,
+        load_postgres,
+        load_google_sheets,
+    ] >> dbt_run >> dbt_test

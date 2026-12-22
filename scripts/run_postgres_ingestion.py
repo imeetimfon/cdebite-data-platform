@@ -155,9 +155,10 @@ def main() -> int:
         return 1
 
     except CDEBiteError as exc:
-        logger.error(
-            "PostgreSQL ingestion execution failed: %s",
+        logger.exception(
+            "PostgreSQL ingestion execution failed: %s: %s",
             type(exc).__name__,
+            exc,
         )
         return 1
 

@@ -2,23 +2,88 @@ version: 2
 
 models:
   - name: stg_app_events
-    description: Cleaned staging view of raw CDEBite application events.
+    description: Cleaned staging view of raw CDEBite app events data.
     columns:
       - name: event_id
         tests:
-          - not_null
           - unique
+          - not_null
       - name: event_timestamp
         tests:
           - not_null
-
   - name: stg_driver_gps_pings
-    description: Cleaned staging view of raw CDEBite courier GPS pings.
+    description: Cleaned staging view of raw CDEBite driver gps pings data.
     columns:
       - name: ping_id
         tests:
-          - not_null
           - unique
+          - not_null
       - name: ping_timestamp
         tests:
           - not_null
+  - name: stg_users
+    description: Cleaned staging view of raw CDEBite users data.
+    columns:
+      - name: user_id
+        tests:
+          - unique
+          - not_null
+  - name: stg_restaurants
+    description: Cleaned staging view of raw CDEBite restaurants data.
+    columns:
+      - name: restaurant_id
+        tests:
+          - unique
+          - not_null
+  - name: stg_orders
+    description: Cleaned staging view of raw CDEBite orders data.
+    columns:
+      - name: order_id
+        tests:
+          - unique
+          - not_null
+  - name: stg_order_items
+    description: Cleaned staging view of raw CDEBite order items data.
+    columns:
+      - name: order_item_id
+        tests:
+          - unique
+          - not_null
+  - name: stg_payments
+    description: Cleaned staging view of raw CDEBite payments data.
+    columns:
+      - name: payment_id
+        tests:
+          - unique
+          - not_null
+  - name: stg_couriers
+    description: Cleaned staging view of raw CDEBite couriers data.
+    columns:
+      - name: courier_id
+        tests:
+          - unique
+          - not_null
+  - name: stg_support_refunds_disputes
+    description: Cleaned staging view of raw CDEBite support refunds disputes data.
+    columns:
+      - name: ticket_id
+        tests:
+          - unique
+  - name: stg_restaurant_commission_contracts
+    description: Cleaned staging view of raw CDEBite restaurant commission contracts data.
+    columns:
+      - name: contract_id
+        tests:
+          - unique
+  - name: stg_marketing_campaigns_promos
+    description: Cleaned staging view of raw CDEBite marketing campaigns promos data.
+    columns:
+      - name: campaign_promo_id
+        tests:
+          - unique
+  - name: stg_courier_shifts_incentives
+    description: Cleaned staging view of raw CDEBite courier shifts incentives data.
+    columns:
+      - name: shift_id
+        tests:
+          - unique

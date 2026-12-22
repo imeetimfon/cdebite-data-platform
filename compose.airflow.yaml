@@ -28,6 +28,7 @@ services:
       AWS_SDK_LOAD_CONFIG: "1"
 
       SNOWFLAKE_PRIVATE_KEY_PATH: /run/secrets/cdebite_terraform_key.pem
+      GOOGLE_APPLICATION_CREDENTIALS: /opt/airflow/secrets/google-service-account.json
 
     volumes:
       - ./dags:/opt/airflow/dags:ro
@@ -39,6 +40,7 @@ services:
       - "${HOME}/.aws:/home/airflow/.aws:ro"
       - "${HOME}/.dbt/profiles.yml:/home/airflow/.dbt/profiles.yml:ro"
       - "${HOME}/.snowflake/keys/cdebite_terraform_key.pem:/run/secrets/cdebite_terraform_key.pem:ro"
+      - "${HOME}/.config/cdebite/secrets/google-service-account.json:/opt/airflow/secrets/google-service-account.json:ro"
 
     ports:
       - "8080:8080"

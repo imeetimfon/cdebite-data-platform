@@ -59,8 +59,9 @@ class S3Storage:
             )
 
         except (ClientError, BotoCoreError) as exc:
+            logger.exception("S3 upload failed: key=%s", key)
             raise StorageError(
-                f"S3 upload failed: {key}"
+                f"S3 upload failed: {key}: {exc}"
             ) from exc
 
         logger.info(
