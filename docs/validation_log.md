@@ -365,3 +365,76 @@ were not part of this execution.
 - Published image: ghcr.io/imeetimfon/cdebite-data-platform
 - Tags: airflow-latest, sha-4a30c53
 - Image pulled and used for the successful Airflow runtime execution.
+
+
+## 22 December 2026: Final Integration and Submission Validation
+
+### Source integration
+
+The final workflow covers all three source systems and twelve datasets:
+
+| Source system | Datasets | Profiled source records |
+|---|---:|---:|
+| PostgreSQL | 6 | 73,851 |
+| Amazon S3 | 2 | 157,563 |
+| Google Sheets | 4 | 4,379 |
+| **Total** | **12** | **235,793** |
+
+These figures are source inventory counts, not a claim that raw destination tables contain exactly these counts after repeated snapshot ingestion.
+
+### dbt build and data quality
+
+- Models built: 16.
+- Data tests passed: 43.
+- Sources declared: 12.
+- Total successful build/test operations: 59.
+- Warnings: 0.
+- Errors: 0.
+- Skipped operations: 0.
+
+Snapshot-based staging models deduplicate by business key and retain the latest record using `_ingested_at` and `_batch_id`. Raw ingestion records remain available for traceability.
+
+### Airflow end-to-end execution
+
+- DAG: `cdebite_s3_snowflake_pipeline`
+- Run ID: `manual__2026-12-21T04:49:21+00:00`
+- Overall result: SUCCESS
+- Successful tasks: 10
+- Failed tasks: 0
+
+Tasks completed:
+
+1. `ingest_app_events`
+2. `ingest_driver_gps_pings`
+3. `ingest_postgres`
+4. `ingest_google_sheets`
+5. `load_app_events_to_snowflake`
+6. `load_driver_gps_to_snowflake`
+7. `load_postgres_to_snowflake`
+8. `load_google_sheets_to_snowflake`
+9. `dbt_run`
+10. `dbt_test`
+
+### Python and code quality
+
+- Python tests: 214 passed, 1 skipped.
+- Ruff: passed.
+- Python compilation: passed.
+- The skipped test is the live AWS integration test, disabled in the standard test run.
+
+### Airflow image and runtime checks
+
+The Airflow dependency conflict with the Airflow constraints file was corrected in commit `488aa6a`. The subsequent GitHub Actions Airflow CD workflow succeeded and published the corrected image to GHCR.
+
+Local runtime checks confirmed:
+
+- Airflow container running.
+- No DAG import errors.
+- `cdebite_s3_snowflake_pipeline` registered.
+- DAG unpaused.
+
+These local checks do not independently confirm that the running local container was recreated from the latest published GHCR image.
+
+### Submission status
+
+Core source integration, Snowflake loading, dbt transformation and testing, Airflow orchestration, Python validation, and Airflow image publication have been verified. Historical entries above describe earlier milestones and should be read in the context of this final validation record.

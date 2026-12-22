@@ -84,23 +84,35 @@ flowchart LR
     G --> H["Analytics and Reporting"]
 ```
 
-## 3. Current execution boundary
+## 3. Verified execution boundary
 
-The verified end-to-end data path currently covers:
+The verified end-to-end workflow integrates all three source systems:
 
-- S3 app_events.
-- S3 driver_gps_pings.
-- S3 raw Parquet storage.
-- Snowflake raw tables.
-- dbt staging, intermediate and mart models.
-- dbt data quality tests.
+- Supabase PostgreSQL: six source tables.
+- Amazon S3: app_events and driver_gps_pings Parquet datasets.
+- Google Sheets: four operational datasets.
 
-PostgreSQL and Google Sheets ingestion implementations exist, but their live source records have not been included in the verified Snowflake load.
+The ingestion workflows transfer source data into the destination data lake and load the corresponding datasets into Snowflake.
 
-The Airflow DAG has been authored but its execution remains pending.
+The Snowflake transformation layers are:
+
+1. RAW: ingested source records and ingestion metadata.
+2. STAGING: source-specific standardization and snapshot deduplication.
+3. INTERMEDIATE: reusable transformation logic.
+4. MARTS: analytical models.
+
+The latest successful dbt build produced 16 models and passed 43 data tests.
+
+The Airflow DAG `cdebite_s3_snowflake_pipeline` orchestrates ten tasks covering ingestion, Snowflake loading, dbt execution and dbt testing. Its successful run on 21 December 2026 completed all ten tasks.
+
+Snapshot-based staging models retain the latest record for each business key using ingestion timestamps and batch metadata. This deduplication occurs in staging, not by deleting historical raw ingestion records.
 
 ## 4. Infrastructure and delivery
 
-Terraform provisions infrastructure. Docker packages the application and Airflow runtime. GitHub Actions provides automated quality checks and the configured image publishing workflow.
+Terraform manages the project's cloud infrastructure. Docker packages the ingestion application and Airflow runtime.
 
-The Airflow image build, registry publication and full orchestration execution remain outstanding validation activities.
+GitHub Actions provides automated quality checks and the Airflow image publishing workflow. The Airflow CD workflow successfully built and published the corrected image to the private GitHub Container Registry following the dependency correction in commit `488aa6a`.
+
+Local Airflow runtime checks confirmed that the service was running, the DAG was registered, no DAG import errors were present, and the DAG was unpaused.
+
+The local runtime smoke checks are distinct from verification that a newly published registry image has been rolled out to that container.

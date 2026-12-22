@@ -1,7 +1,7 @@
 # CDEBite Data Platform - Source Inventory
 
 **Date:** 2026-12-10  
-**Status:** Initial structural profiling completed
+**Status:** Initial structural profiling completed; ingestion and orchestration subsequently validated
 
 ## 1. Source Systems
 
@@ -73,7 +73,7 @@ Incremental extraction will initially use the updated_at column as the watermark
 
 ## 5. Raw Data Storage Strategy
 
-All source datasets will be stored in Amazon S3 using Parquet.
+The ingestion architecture uses Amazon S3 as the data lake and Parquet as the storage format for extracted datasets.
 
 Destination prefixes:
 
@@ -83,9 +83,11 @@ Destination prefixes:
 - metadata/manifests/
 - metadata/watermarks/
 
-Source values will be preserved, with ingestion metadata appended for traceability.
+Source values are retained with ingestion metadata appended for traceability. Repeated full-snapshot ingestion can append additional raw records. Snapshot-based staging models deduplicate by business key and retain the latest version using ingestion timestamp and batch metadata.
 
-Business transformations will be implemented using dbt.
+Incremental extraction is used for PostgreSQL tables with an updated_at watermark. PostgreSQL tables without a suitable watermark and the Google Sheets datasets use snapshot extraction. S3 ingestion uses object-level tracking and manifests.
+
+Business transformations and analytical models are implemented using dbt.
 
 ## 6. Validation Scripts
 
@@ -96,23 +98,32 @@ Business transformations will be implemented using dbt.
 - scripts/profile_postgres.py
 - scripts/profile_s3.py
 
-## 7. Outstanding Data Quality Checks
+## 7. Validation Status and Remaining Considerations
 
-- Primary key uniqueness.
-- Duplicate records.
-- Referential integrity.
-- Numeric precision and scale.
-- Timestamp validity.
-- Business rule compliance.
-- JSON validity.
-- Incremental watermark reliability.
-- Late-arriving data handling.
-- Source-to-destination reconciliation.
+The project has completed the core ingestion, Snowflake loading and dbt orchestration workflow across all three source systems.
+
+Validated results include:
+
+- 16 dbt models built successfully.
+- 43 dbt data tests passed.
+- Snapshot staging models enforce business-key deduplication.
+- S3 GPS staging removes 832 duplicate ping IDs from the original source dataset.
+- The ten-task Airflow DAG completed successfully.
+
+The following areas remain appropriate for continued monitoring and business-specific validation:
+
+- Referential integrity across all source domains.
+- Business-rule validation beyond the implemented dbt tests.
+- Late-arriving data and watermark behavior over longer operating periods.
+- Ongoing source-to-destination reconciliation.
+- Numeric precision and timestamp behavior for future source changes.
+
+The 43 passing dbt tests establish the implemented test coverage, not proof that every possible business rule has been tested.
 
 ## 8. Conclusion
 
-All three source systems have been accessed programmatically. Initial structural profiling confirms 12 accessible datasets containing 235,793 records.
+Initial structural profiling identified 12 datasets across PostgreSQL, Amazon S3 and Google Sheets, containing 235,793 source records.
 
-The observed data volumes support a lightweight batch ingestion architecture using Python, PyArrow, Amazon S3, Snowflake, dbt and Apache Airflow.
+The project subsequently integrated all three source systems through Python ingestion, Amazon S3, Snowflake, dbt and Apache Airflow. The latest successful dbt build produced 16 models and passed 43 data tests. The ten-task Airflow workflow also completed successfully.
 
-Extraction strategies remain provisional until detailed data quality and incremental processing tests are completed.
+The source inventory figures describe the profiled source datasets. They should not be interpreted as guaranteed current raw-table row counts after repeated snapshot ingestion.

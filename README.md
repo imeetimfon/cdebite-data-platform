@@ -190,7 +190,7 @@ The dbt implementation includes:
 
 GPS staging deduplicates records using ping identifiers and the latest received timestamp. Raw data is retained.
 
-**Latest dbt validation:** 27 tests passed.
+**Latest dbt validation:** 16 models built and 43 data tests passed.
 
 Some event classifications and GPS speed/accuracy bands use provisional analytical rules.
 
@@ -200,20 +200,22 @@ The Airflow DAG is:
 
 `cdebite_s3_snowflake_pipeline`
 
-It defines six tasks:
+It defines ten tasks:
 
 1. Ingest app_events from S3.
 2. Ingest driver_gps_pings from S3.
-3. Load app_events into Snowflake.
-4. Load driver_gps_pings into Snowflake.
-5. Execute dbt models.
-6. Execute dbt tests.
+3. Ingest PostgreSQL source tables.
+4. Ingest Google Sheets datasets.
+5. Load app_events into Snowflake.
+6. Load driver_gps_pings into Snowflake.
+7. Load PostgreSQL datasets into Snowflake.
+8. Load Google Sheets datasets into Snowflake.
+9. Execute dbt models.
+10. Execute dbt tests.
 
 The DAG uses retries, dependency management and manual triggering.
 
-**Current status:** Airflow image published to GHCR, container startup verified, and the six-task DAG successfully executed end to end on 19 December 2026. All six tasks completed successfully, including S3 ingestion, Snowflake loading, dbt execution and dbt tests.
-
-The DAG currently orchestrates only the two explicitly authorized S3 datasets.
+**Current status:** The ten-task DAG completed successfully on 21 December 2026. All ingestion, Snowflake loading, dbt execution and dbt testing tasks succeeded across all three source systems. The DAG remains unpaused. Airflow CD successfully built and published the corrected image to GHCR. Local runtime checks confirmed the Airflow service was running, the DAG was registered, and no DAG import errors were reported.
 
 ## 9. Infrastructure as Code
 
@@ -235,7 +237,7 @@ The project includes:
 
 The Airflow image uses a separate Python virtual environment for dbt to isolate its dependencies from Airflow.
 
-The Airflow image was successfully built and published to the private GitHub Container Registry (GHCR). Published tags: `airflow-latest` and `sha-4a30c53`.
+The Airflow image was successfully built and published to the private GitHub Container Registry (GHCR). The latest successful Airflow CD publication followed the dependency correction in commit `488aa6a`. The `airflow-latest` image was published successfully to GHCR.
 
 ## 11. CI/CD
 
@@ -334,63 +336,101 @@ python -m compileall -q src scripts tests dags
 | Python compilation | Passed |
 | Snowflake connection via dbt | Passed |
 | dbt parsing | Passed |
-| dbt models built | 6 |
-| dbt tests | 27 passed |
-| Snowflake RAW records | 157,563 |
-| S3 Parquet files loaded | 62 |
-| Terraform plan | No changes |
+| dbt models built | 16 |
+| dbt data tests | 43 passed |
+| Source inventory | 12 datasets, 235,793 profiled records |
+| S3 source files | 62 Parquet files |
+| Terraform plan | No changes in the last recorded plan |
 | Docker Compose configuration | Valid |
-| Airflow DAG Python syntax | Passed |
-| Airflow container startup | Passed |
-| Airflow DAG end-to-end run | Passed, 6/6 tasks |
-| GitHub Actions YAML validation | Passed |
+| Airflow DAG import | No import errors |
+| Airflow DAG registration | Passed |
+| Airflow DAG state | Unpaused |
+| Airflow end-to-end run | 10/10 tasks successful |
+| GitHub Actions Airflow CD | Successful image build and publication |
 
-### Verified Snowflake data
+The single skipped Python test is the live AWS integration test, which is disabled in the standard test run.
 
-| Dataset | Files | RAW rows | Staging rows |
+### Source inventory
+
+| Source system | Datasets | Profiled records |
+|---|---:|---:|
+| PostgreSQL | 6 | 73,851 |
+| Amazon S3 | 2 | 157,563 |
+| Google Sheets | 4 | 4,379 |
+| **Total** | **12** | **235,793** |
+
+These are source inventory/profile counts. They are not a claim that every raw destination table currently contains exactly these counts after repeated ingestion runs.
+
+### S3 data validation
+
+| Dataset | Files | Original source rows | Staging rows |
 |---|---:|---:|---:|
 | APP_EVENTS | 31 | 77,490 | 77,490 |
 | DRIVER_GPS_PINGS | 31 | 80,073 | 79,241 |
 | **Total** | **62** | **157,563** | **156,731** |
 
-The GPS staging model removes 832 duplicate ping IDs. The original records
-remain preserved in RAW.
+The GPS staging model removes 832 duplicate ping IDs. Original records remain preserved in RAW.
 
-### dbt models built
+### dbt validation
 
-- STAGING.STG_APP_EVENTS
-- STAGING.STG_DRIVER_GPS_PINGS
-- INTERMEDIATE.INT_APP_EVENTS_ENRICHED
-- INTERMEDIATE.INT_DRIVER_GPS_PINGS_ENRICHED
-- MARTS.MART_DAILY_APP_ENGAGEMENT
-- MARTS.MART_DAILY_COURIER_ACTIVITY
+The latest successful dbt build completed with:
 
-All 27 dbt tests passed.
+- 16 models built.
+- 43 data tests passed.
+- 12 source definitions.
+- 59 total build/test operations passed, with no warnings, errors or skipped operations.
 
-### Outstanding delivery items
+Snapshot-based staging models deduplicate records by business key, retaining the latest record using ingestion metadata. Raw ingestion records are retained for traceability.
 
-- PostgreSQL live ingestion and Snowflake loading.
-- Google Sheets live ingestion and Snowflake loading.
+### Airflow validation
 
-Only the two authorized S3 datasets have undergone live transfer and
-Snowflake loading. PostgreSQL and Google Sheets remain unverified as
-live ingestion sources.
+DAG: `cdebite_s3_snowflake_pipeline`
+
+Latest verified successful run:
+
+`manual__2026-12-21T04:49:21+00:00`
+
+All ten tasks completed successfully:
+
+1. `ingest_app_events`
+2. `ingest_driver_gps_pings`
+3. `ingest_postgres`
+4. `ingest_google_sheets`
+5. `load_app_events_to_snowflake`
+6. `load_driver_gps_to_snowflake`
+7. `load_postgres_to_snowflake`
+8. `load_google_sheets_to_snowflake`
+9. `dbt_run`
+10. `dbt_test`
+
+The DAG was subsequently confirmed registered and unpaused. The local Airflow service was running, with no DAG import errors.
+
+### CI/CD validation
+
+The Airflow dependency conflict with the Airflow constraints file was corrected in commit `488aa6a`. The Airflow CD workflow subsequently completed successfully and published the image to GHCR.
+
+The local Airflow runtime smoke checks verified service availability and DAG discovery. They do not independently establish that the running local container had been replaced with the latest GHCR image.
 
 ## 15. Project Status
 
-The project has a successfully validated S3-to-Snowflake-to-dbt pipeline.
+The CDEBite data engineering capstone has completed its core implementation and end-to-end orchestration validation.
 
 Verified delivery includes:
-- 62 S3 Parquet files transferred and loaded.
-- 157,563 raw records in Snowflake.
-- Six successfully built dbt models.
-- 27 passing dbt tests.
-- 214 passing Python tests, with one skipped.
-- Terraform infrastructure configuration with a clean plan.
-- Airflow DAG and Docker configuration implemented; Airflow image published to GHCR; GitHub Actions CI/CD successfully executed.
-- Project architecture documentation and management presentation.
 
-The S3-to-Snowflake-to-dbt pipeline, six-task Airflow runtime execution, GHCR publication and remote GitHub Actions CI/CD execution have been verified. PostgreSQL and Google Sheets live ingestion remain outstanding.
+- Three integrated source systems: PostgreSQL, Amazon S3 and Google Sheets.
+- Twelve source datasets, with 235,793 records identified during source profiling.
+- Python ingestion and Snowflake loading workflows.
+- Thirty-one S3 Parquet files per dataset, 62 files in total.
+- Sixteen dbt models across staging, intermediate and marts layers.
+- Forty-three passing dbt data tests.
+- A ten-task Airflow DAG with a successful end-to-end run.
+- 214 passing Python tests and one intentionally skipped live integration test.
+- Successful Ruff and Python compilation checks.
+- Successful Airflow Docker image publication through GitHub Actions CD.
+- Terraform infrastructure configuration and a previously verified clean plan.
+- Architecture documentation and project management presentation.
+
+The project preserves raw ingestion records and applies business-key deduplication in snapshot-based staging models. Source inventory counts should therefore be distinguished from current raw-table row counts after repeated ingestion.
 
 The management presentation is located at:
 
